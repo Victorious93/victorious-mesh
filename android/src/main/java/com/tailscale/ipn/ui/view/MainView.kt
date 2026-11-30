@@ -494,18 +494,33 @@ private fun HelpButton(action: () -> Unit) {
 
 @Composable
 private fun StartingView() {
+  // The logo alone is easy to mistake for a black screen. If the core has not reported a
+  // state after a few seconds, say so instead of staying silent.
+  var stalled by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    kotlinx.coroutines.delay(STARTING_STALL_MS)
+    stalled = true
+  }
   Column(
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
       verticalArrangement = Arrangement.Center,
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     TailscaleLogoView(
         animated = true,
         usesOnBackgroundColors = false,
-        Modifier.size(40.dp).alpha(0.3f),
+        Modifier.size(40.dp).alpha(if (stalled) 0.6f else 0.3f),
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        text = stringResource(id = if (stalled) R.string.starting_stalled else R.string.starting),
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }
+
+private const val STARTING_STALL_MS = 8_000L
 
 @Composable
 fun ConnectView(
