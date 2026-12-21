@@ -1,7 +1,7 @@
 # VictorLinux integration (design, planning only)
 
 **Status:** planning only. No feature code is in this PR. Nothing here is
-built or **[not device-verified]**. Don asked for this on 2026-11-16.
+built or **[not device-verified]**. Victorious asked for this on 2026-11-16.
 
 **The rule: each side stands alone, in both directions.**
 
@@ -49,8 +49,8 @@ in Victorious93/VictorLinux, `main` at `01fdd30` (2026-11-15, 12:46 AM EST).
 so an `https` URL would fail against it. Plan: keep `https` as the default
 (the brief's choice) and add a per-device **http / https** choice. Over the
 mesh, `http` is still carried inside the encrypted WireGuard tunnel, and
-VictorLinux's own doc calls that the recommended setup. Don to confirm the
-default. **[Certain]** about the mismatch; the default is a decision for Don.
+VictorLinux's own doc calls that the recommended setup. Victorious to confirm the
+default. **[Certain]** about the mismatch; the default is a decision for Victorious.
 
 ## Item 1: copy VictorLinux URL (Medium, Small)
 
@@ -68,7 +68,7 @@ places for this:
 **A plain tap keeps opening device details.** Changing what a tap does would
 break existing behaviour, and Mesh must not act as a VictorLinux client by
 default. "Tapping a peer" in the brief is read as a tap on this menu item or
-row. **[Likely]** this matches the intent; Don to confirm.
+row. **[Likely]** this matches the intent; Victorious to confirm.
 
 The menu item and the row are always shown, for every peer. They copy text
 and nothing more: no network traffic and no detection. A one-line toast
@@ -162,7 +162,7 @@ When the scheme is `https`:
   -sha256` on VictorLinux). The pin is saved only if you tap **Trust this
   certificate**. Pins are stored per device StableID.
 - **With a pin,** a certificate is accepted only if it matches exactly
-  (SHA-256 of the whole certificate; SPKI pinning is an option for Don). A
+  (SHA-256 of the whole certificate; SPKI pinning is an option for Victorious). A
   mismatch is a hard failure: **Certificate changed**. You must look again
   and re-confirm; it never falls back to `http`. Expiry is still checked.
   The name is not checked, because VictorLinux certificates are made for
@@ -276,7 +276,7 @@ On a phone (later, **[not device-verified]** until done):
 - use Mesh with **no** VictorLinux PC anywhere: nothing breaks and no
   traffic goes to port 8080.
 
-## Open questions for Don
+## Open questions for Victorious
 
 1. Default scheme: https (brief) or http (VictorLinux's default install)?
 2. Pin the whole certificate (simplest) or the public key (survives

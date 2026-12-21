@@ -14,7 +14,7 @@ then ESP32.
 
 ## Part 3 — hotspot sharing (queued; TetherFi-style)
 
-Don: fold TetherFi-style features into phone-mesh **part 3**, not a
+Victorious: fold TetherFi-style features into phone-mesh **part 3**, not a
 separate product. **Cover feasibility in this doc first. Do not
 implement yet.**
 
