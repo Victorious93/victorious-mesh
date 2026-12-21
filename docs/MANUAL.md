@@ -6,7 +6,7 @@ This is the guide for the Victorious Mesh app on your phone. Screenshots are not
 
 ## What it is and its fleet role
 
-Victorious Mesh is the VPN on this phone. It joins Don's private network, which is run by a Headscale server he hosts himself. Once it is connected, your phone can reach the other devices on that network, and other fleet apps on this phone ride the same private path.
+Victorious Mesh is the VPN on this phone. It joins Victorious's private network, which is run by a Headscale server he hosts himself. Once it is connected, your phone can reach the other devices on that network, and other fleet apps on this phone ride the same private path.
 
 Android only allows **one** VPN at a time. Victorious Mesh takes that single VPN slot. If another VPN app is already on, this one cannot start until you turn the other one off. Inside this app, the **mesh** and a **WireGuard profile** also cannot run together — connecting one turns the other off.
 
@@ -556,13 +556,13 @@ The device's current mesh address is looked up when you open it, so a picked dev
 
 **[not device-verified]**
 
-On start, Victorious Mesh reads `content://com.victorious.launch.theme/current` (FLEET_THEME schemaVersion 1). It also watches that URI and listens for `com.victorious.launch.action.FLEET_THEME_CHANGED`. When Don changes **Settings → Fleet theme** in VictorLaunch, this app re-queries and applies `palette.*` live. Queries run in the background (not on the main thread), and a burst of change events triggers one query. If the watcher cannot be registered for a reason other than a security refusal, the app keeps the built-in theme and retries a few times.
+On start, Victorious Mesh reads `content://com.victorious.launch.theme/current` (FLEET_THEME schemaVersion 1). It also watches that URI and listens for `com.victorious.launch.action.FLEET_THEME_CHANGED`. When Victorious changes **Settings → Fleet theme** in VictorLaunch, this app re-queries and applies `palette.*` live. Queries run in the background (not on the main thread), and a burst of change events triggers one query. If the watcher cannot be registered for a reason other than a security refusal, the app keeps the built-in theme and retries a few times.
 
 This app **never writes** the provider. Broadcast extras are a wake-up only — they are not the theme and never authorize.
 
 VictorLaunch is authenticated by **package + signing-cert pin** (`com.victorious.launch`, debug cert `B9:9A:AF:E2:…:4E:4A:69`). The declared signature permission is not enough: the fleet does not share a signing key. The debug cert is pinned in **debug builds only**; release cert TBD, so a release build always uses the built-in theme.
 
-If the query throws `SecurityException`, the provider is missing, the package/cert is not pinned, or `schemaVersion` is not `1`, the app keeps the built-in neon-on-charcoal theme. Ask Don to **Trust installed fleet share apps** in VictorLaunch if this app is not pinned there. There is **no fleet operation** for this.
+If the query throws `SecurityException`, the provider is missing, the package/cert is not pinned, or `schemaVersion` is not `1`, the app keeps the built-in neon-on-charcoal theme. Ask Victorious to **Trust installed fleet share apps** in VictorLaunch if this app is not pinned there. There is **no fleet operation** for this.
 
 ### App split tunneling
 
@@ -818,7 +818,7 @@ under **Settings → WireGuard**.
 
 **Mesh speed / health looks slow or only shows relay.** This is not an internet speed test. It reports mesh path quality and one disco ping to a peer. Relayed paths are expected when UDP is blocked. WireGuard mode reports mesh down. **[not device-verified]**
 
-**The colors did not follow VictorLaunch.** This app only reads the fleet theme. If VictorLaunch is missing, this app is not pinned there, or the schema is not version 1, it stays on the built-in neon theme. Ask Don to **Trust installed fleet share apps**. **[not device-verified]**
+**The colors did not follow VictorLaunch.** This app only reads the fleet theme. If VictorLaunch is missing, this app is not pinned there, or the schema is not version 1, it stays on the built-in neon theme. Ask Victorious to **Trust installed fleet share apps**. **[not device-verified]**
 
 **Is there an ad blocker or router dashboard?** Not yet — see **Coming soon**.
 
