@@ -75,6 +75,13 @@ object RouterPlanner {
       else null
 }
 
+/** The router VPN interface that launcher shortcuts switch. */
+@Serializable
+data class RouterLauncherTarget(
+    @SerialName("router_id") val routerId: String,
+    @SerialName("interface") val iface: String,
+)
+
 /** Profiles and passwords, both in the encrypted store (never backed up). */
 class RouterStore(private val store: SecretStore) {
   private val json = Json { ignoreUnknownKeys = true }
@@ -123,13 +130,27 @@ class RouterStore(private val store: SecretStore) {
   fun delete(id: String) {
     write(list().filterNot { it.id == id })
     store.remove(pwKey(id))
+    if (launcherTarget()?.routerId == id) store.remove(LAUNCHER_KEY)
   }
+
+  fun launcherTarget(): RouterLauncherTarget? =
+      store.get(LAUNCHER_KEY)?.let { raw -> runCatching { json.decodeFromString(RouterLauncherTarget.serializer(), raw) }.getOrNull() }
+
+  /** Only a saved router and a plain interface name are accepted. */
+  fun setLauncherTarget(routerId: String, iface: String): Boolean {
+    if (get(routerId) == null || !Regex("^[A-Za-z0-9_]{1,64}$").matches(iface)) return false
+    store.put(LAUNCHER_KEY, json.encodeToString(RouterLauncherTarget.serializer(), RouterLauncherTarget(routerId, iface)))
+    return true
+  }
+
+  fun clearLauncherTarget() = store.remove(LAUNCHER_KEY)
 
   private fun write(l: List<RouterProfile>) =
       store.put(KEY, json.encodeToString(ListSerializer(RouterProfile.serializer()), l))
 
   companion object {
     const val KEY = "router.profiles"
+    const val LAUNCHER_KEY = "router.launcher.target"
 
     fun pwKey(id: String) = "router.password.$id"
   }

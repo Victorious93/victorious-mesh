@@ -151,6 +151,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Router VPN on/off for launchers (VictorLaunch). Same rules as
+             MeshControlActivity: no permission, never acts by itself, always
+             Mesh's own confirm dialog naming the router and interface. -->
+        <activity
+            android:name="com.tailscale.ipn.launch.RouterVpnActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MeshControl">
+            <intent-filter>
+                <action android:name="com.victorious.mesh.action.ROUTER_VPN_ON" />
+                <action android:name="com.victorious.mesh.action.ROUTER_VPN_OFF" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name="com.tailscale.ipn.IPNReceiver"
             android:exported="true"

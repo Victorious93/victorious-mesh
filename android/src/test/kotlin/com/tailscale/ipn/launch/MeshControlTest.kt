@@ -77,7 +77,8 @@ class MeshControlTest {
   fun shortcutsMatchContract() {
     val doc = parse("res/xml/shortcuts.xml")
     val byId = elements(doc, "shortcut").associateBy { it.attr("shortcutId") }
-    assertEquals(setOf("mesh_connect", "mesh_disconnect"), byId.keys)
+    // The router VPN shortcuts are checked in RouterVpnPlannerTest.
+    assertEquals(setOf("mesh_connect", "mesh_disconnect", "router_vpn_on", "router_vpn_off"), byId.keys)
     val want =
         mapOf(
             "mesh_connect" to MeshControlPlanner.ACTION_CONNECT,

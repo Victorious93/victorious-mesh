@@ -306,6 +306,7 @@ Save an OpenWrt router and tap **Refresh status** to see its model, host name, f
 - **VPN interfaces** (protocol WireGuard, OpenVPN, OpenConnect, vpnc, strongSwan, PPTP, L2TP, SSTP, ZeroTier or Tailscale): **Bring up** / **Bring down**. This is a runtime switch only and is not saved, so the router's saved setting comes back after a reboot. Other interfaces (LAN, WAN, …) cannot be switched here.
 - **Wi-Fi radios:** **Turn on** / **Turn off** saves the radio's `disabled` setting. All Wi-Fi on the router restarts for a few seconds. The router applies it with **automatic undo**: Mesh then tries to read the router again for up to about 50 seconds and confirms only when it can. If it cannot (for example the phone was connected through that radio), the router restores the old settings by itself after 60 seconds. Make radio changes from the other band or over the mesh.
 - **Firewall:** zones and port forwards are shown **read-only** for now.
+- **Use for router VPN switch** (next to a VPN interface) picks the interface that the **Router VPN on / off** launcher shortcuts switch. See Launcher shortcuts.
 - Wi-Fi passwords are never read from the router.
 
 **Limits.** **[Certain]** Firewall changes are not available yet. **[Likely]** With an exit node on, a router on **This Wi-Fi** is still reached directly (that route skips the VPN); a router **Over the mesh** needs the mesh connected. **[Certain]** A login whose rpcd ACL does not allow a section shows "Could not read …" for that section only. There is **no fleet operation** for the dashboard yet.
@@ -664,6 +665,10 @@ Long-press the Victorious Mesh icon (or use VictorLaunch) for **Connect mesh** a
 - If the mesh is already in the state you asked for, the dialog only says so.
 
 **For launcher developers.** Explicit intent to `com.victorious.mesh` / `com.tailscale.ipn.launch.MeshControlActivity` with action `com.victorious.mesh.action.MESH_CONNECT` or `com.victorious.mesh.action.MESH_DISCONNECT`. No permission is needed, extras are ignored, and the user always confirms. Static shortcut ids: `mesh_connect`, `mesh_disconnect`. The protected connect/disconnect broadcasts (`IPNReceiver`) are unchanged and still need the signature permission. There is no fleet operation for this.
+
+**Router VPN on / off.** **[not device-verified]** Two more shortcuts, **Router VPN on** and **Router VPN off**, bring one VPN interface on your OpenWrt router up or down. Pick it first: **Settings → Router dashboard → Controls → Use for router VPN switch** next to the VPN interface. The shortcuts follow the same rules as above: Mesh's own dialog names the interface and the router, the confirm button waits a moment, overlays are blocked, and nothing happens without your tap. The switch is runtime only (not saved on the router). If no interface is picked, the router was deleted or its certificate must be checked again, the dialog says so and offers to open Mesh.
+
+**For launcher developers (router VPN).** Explicit intent to `com.victorious.mesh` / `com.tailscale.ipn.launch.RouterVpnActivity` with action `com.victorious.mesh.action.ROUTER_VPN_ON` or `com.victorious.mesh.action.ROUTER_VPN_OFF`. No permission, extras ignored, the user always confirms. Static shortcut ids: `router_vpn_on`, `router_vpn_off`. Separate from the mesh connect/disconnect contract.
 
 ### Quick Settings tile
 

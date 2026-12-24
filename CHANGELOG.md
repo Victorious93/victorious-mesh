@@ -17,6 +17,13 @@
 - No new third-party dependencies (Go standard library `crypto/sha3`; `golang.org/x/net/dns/dnsmessage` was already in `x/net`).
 
 ### Added
+- Router VPN on/off for launchers: static shortcuts `router_vpn_on` /
+  `router_vpn_off` and an exported `RouterVpnActivity` for the actions
+  `com.victorious.mesh.action.ROUTER_VPN_ON` / `ROUTER_VPN_OFF` (no
+  permission). They switch the VPN interface the owner picked in Router
+  dashboard → Controls, always after Mesh's own confirm dialog naming the
+  router and interface, with the same delay and overlay protection as the
+  mesh shortcuts. Runtime only. **[not device-verified]**
 - Router dashboard, phase 2: **Controls** on each saved router show its VPN
   interfaces, Wi-Fi radios and firewall (zones and port forwards,
   read-only). VPN interfaces (VPN protocols only) can be brought up or down
