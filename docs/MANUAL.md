@@ -284,6 +284,25 @@ Save a computer's network card address (MAC, like `AA:BB:CC:DD:EE:FF`) and tap *
 
 **Limits.** **Over the mesh** works only if the subnet router still remembers the sleeping computer (unicast). Many routers drop broadcasts from outside the LAN. **[Likely]** `255.255.255.255` cannot cross the mesh. **[Certain]** **Via a mesh device** needs the `wakeonlan` tool on that device; Victorious Mesh cannot make another phone send the packet by itself. **[Certain]** SecureOn passwords are not supported. There is **no fleet operation** for this (a `wol.send` op through a relay node could be proposed to the Fleet Orchestrator).
 
+### Router dashboard (OpenWrt)
+
+**Settings → Router dashboard.** **[not device-verified]** Read-only in this version.
+
+Save an OpenWrt router and tap **Refresh status** to see its model, host name, firmware, uptime, load, memory and every network interface (up or down, protocol, device and addresses). Mesh talks to the router's **ubus** interface over HTTP(S), the same interface LuCI uses. **This version never changes a router setting.** Nothing runs in the background: the router is contacted only when you tap **Check certificate** or **Refresh status**.
+
+**What the router needs.** **[Likely]** Any OpenWrt install with LuCI already has it: `uhttpd`, `uhttpd-mod-ubus` and `rpcd`, with ubus served at `/ubus`, and an rpcd login for the user (LuCI adds one for `root`). Without LuCI, install those packages and add a `login` section to `/etc/config/rpcd`. For HTTPS, install `luci-ssl` (or another TLS setup for uhttpd).
+
+**Adding a router.**
+
+1. **Address:** the router's IP, for example `https://192.168.1.1`. Only home-network (10.x, 172.16–31.x, 192.168.x, 169.254.x), mesh (100.64.0.0/10) and `fd..` IPv6 addresses are accepted. Names like `openwrt.lan` are not accepted. A different port or path can be typed (`https://192.168.1.1:8443/ubus`); the default path is `/ubus`.
+2. **Route:** **This Wi-Fi** goes outside the VPN on the network the phone is on, and waits while the kill switch is holding traffic. **Over the mesh** goes through the VPN, for the router's mesh address or its LAN behind a subnet router.
+3. **User name and password:** usually `root` and the router's root password. Both are kept in this phone's encrypted storage, never in a backup, a log or a settings export.
+4. **Certificate (HTTPS):** tap **Check certificate**. Mesh reads the router's certificate without sending any request, user name or password, and shows its SHA-256 fingerprint. Compare it with the router (`openssl x509 -in /etc/uhttpd.crt -noout -fingerprint -sha256` over SSH) and tap **Trust this certificate**. From then on Mesh talks only to a router that shows that exact certificate. If the certificate changes, Refresh stops before anything is sent and asks you to check it again. Changing the address or route also drops the saved certificate.
+
+**Plain HTTP.** Allowed, because many routers have no HTTPS, but the password then crosses your network as readable text. The screen says so next to the address. Mesh never falls back from HTTPS to HTTP by itself.
+
+**Limits.** **[Certain]** Read-only: Wi-Fi, VPN and firewall controls come in a later version, and each change will be shown to you and need a tap to apply. **[Likely]** With an exit node on, a router on **This Wi-Fi** is still reached directly (that route skips the VPN); a router **Over the mesh** needs the mesh connected. **[Certain]** A login whose rpcd ACL does not allow a section shows "Could not read …" for that section only. There is **no fleet operation** for the dashboard yet.
+
 ### Kill switch
 
 ![Kill switch](images/manual/kill-switch.png)

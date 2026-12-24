@@ -110,6 +110,7 @@ import com.tailscale.ipn.ui.view.ConnectionLogView
 import com.tailscale.ipn.ui.view.MeshHealthView
 import com.tailscale.ipn.ui.view.VictorGpsView
 import com.tailscale.ipn.ui.view.MeshShareView
+import com.tailscale.ipn.ui.view.RouterDashboardView
 import com.tailscale.ipn.ui.view.WakeOnLanView
 import com.tailscale.ipn.ui.view.PerAppRoutingView
 import com.tailscale.ipn.ui.view.RemoteShellView
@@ -461,6 +462,7 @@ class MainActivity : ComponentActivity() {
               composable("meshShare") { MeshShareView(backTo("settings")) }
               composable("perAppRouting") { PerAppRoutingView(backTo("settings")) }
               composable("wakeOnLan") { WakeOnLanView(backTo("settings")) }
+              composable("routerDashboard") { RouterDashboardView(backTo("settings")) }
               composable("killSwitch") { KillSwitchView(backTo("settings")) }
               composable("autoConnect") { AutoConnectView(backTo("settings")) }
               composable("leakChecker") { LeakCheckerView(backTo("settings")) }

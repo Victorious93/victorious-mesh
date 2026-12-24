@@ -17,6 +17,18 @@
 - No new third-party dependencies (Go standard library `crypto/sha3`; `golang.org/x/net/dns/dnsmessage` was already in `x/net`).
 
 ### Added
+- Router dashboard, phase 1 (read-only): Settings → Router dashboard saves
+  OpenWrt routers and reads model, firmware, uptime, load, memory and
+  interfaces over the router's ubus JSON-RPC interface (uhttpd + rpcd, as
+  LuCI uses). Home-network, mesh and `fd..` IP literals only; HTTPS needs a
+  SHA-256 certificate fingerprint the owner confirms (read without sending
+  anything), a mismatch stops before any request; plain HTTP is allowed with
+  a warning and never used as a fallback. No redirects, no system proxy.
+  Passwords stay in encrypted storage and are never logged, exported or
+  backed up. Nothing changes on the router and nothing runs in the
+  background. New Go package `libtailscale/routerctl` with `go test`
+  coverage against a fake ubus server. No new permissions.
+  **[not device-verified]**
 - Launcher controls for VictorLaunch: static shortcuts `mesh_connect` /
   `mesh_disconnect` and an exported `MeshControlActivity` for the actions
   `com.victorious.mesh.action.MESH_CONNECT` / `MESH_DISCONNECT` (no
