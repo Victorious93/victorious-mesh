@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tailscale.ipn.router.RouterChange
+import com.tailscale.ipn.router.RouterControls
 import com.tailscale.ipn.router.RouterFormat
 import com.tailscale.ipn.router.RouterProfile
 import com.tailscale.ipn.router.RouterRoute
@@ -53,6 +55,8 @@ fun RouterDashboardView(onBack: BackNavigation, model: RouterDashboardViewModel 
   val statuses by model.statuses.collectAsState()
   val busy by model.busy.collectAsState()
   val pending by model.pendingProbe.collectAsState()
+  val controls by model.controls.collectAsState()
+  val pendingPlan by model.pendingPlan.collectAsState()
 
   var editingId by remember { mutableStateOf("") }
   var name by remember { mutableStateOf("") }
@@ -87,6 +91,22 @@ fun RouterDashboardView(onBack: BackNavigation, model: RouterDashboardViewModel 
         },
         confirmButton = { TextButton(onClick = { model.trustPendingPin() }) { Text(stringResource(R.string.router_pin_trust)) } },
         dismissButton = { TextButton(onClick = { model.dismissProbe() }) { Text(stringResource(R.string.router_cancel)) } },
+    )
+  }
+
+  pendingPlan?.let { (id, plan) ->
+    val routerName = routers.firstOrNull { it.id == id }?.name ?: ""
+    AlertDialog(
+        onDismissRequest = { model.dismissPlan() },
+        title = { Text(stringResource(R.string.router_plan_title, routerName)) },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(plan.summary)
+            if (plan.warning.isNotEmpty()) Text(plan.warning, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
+          }
+        },
+        confirmButton = { TextButton(onClick = { model.applyPendingPlan() }) { Text(stringResource(R.string.router_apply)) } },
+        dismissButton = { TextButton(onClick = { model.dismissPlan() }) { Text(stringResource(R.string.router_cancel)) } },
     )
   }
 
@@ -125,9 +145,15 @@ fun RouterDashboardView(onBack: BackNavigation, model: RouterDashboardViewModel 
               color = if (!r.isHttps || r.pinSha256.isEmpty()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
           )
           statuses[r.id]?.let { StatusBlock(it) }
+          controls[r.id]?.let { c -> ControlsBlock(c, enabled = busy == null) { change -> model.plan(r.id, change) } }
           if (busy == r.id) Text(stringResource(R.string.router_working), style = MaterialTheme.typography.bodySmall)
           FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(enabled = busy == null, onClick = { model.refresh(r.id) }) { Text(stringResource(R.string.router_refresh)) }
+            if (controls[r.id] == null) {
+              TextButton(enabled = busy == null, onClick = { model.loadControls(r.id) }) { Text(stringResource(R.string.router_controls)) }
+            } else {
+              TextButton(onClick = { model.hideControls(r.id) }) { Text(stringResource(R.string.router_controls_hide)) }
+            }
             if (r.isHttps) {
               TextButton(enabled = busy == null, onClick = { model.probe(r.id) }) { Text(stringResource(R.string.router_check_cert)) }
             }
@@ -243,6 +269,71 @@ private fun StatusBlock(st: RouterStatus) {
       }
     }
     st.errors.forEach { (section, err) ->
+      Text(stringResource(R.string.router_section_error, section, err), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ControlsBlock(c: RouterControls, enabled: Boolean, onChange: (RouterChange) -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(stringResource(R.string.router_vpn_heading), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    if (c.vpn.isEmpty() && c.errors["vpn"] == null) Text(stringResource(R.string.router_vpn_none), style = MaterialTheme.typography.bodySmall)
+    c.vpn.forEach { i ->
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "${i.name} · ${i.proto} · " + stringResource(if (i.up) R.string.router_iface_up else R.string.router_iface_down),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        TextButton(enabled = enabled, onClick = { onChange(RouterChange.vpn(i.name, !i.up)) }) {
+          Text(stringResource(if (i.up) R.string.router_vpn_down else R.string.router_vpn_up))
+        }
+      }
+    }
+
+    Text(stringResource(R.string.router_wifi_heading), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    c.radios.forEach { radio ->
+      val ssids = radio.networks.map { it.ssid }.filter { it.isNotBlank() }.joinToString(", ")
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            listOf(radio.name, radio.band, if (radio.channel.isNotBlank()) "ch ${radio.channel}" else "", ssids)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ") +
+                " · " +
+                stringResource(if (radio.disabled) R.string.router_radio_is_off else R.string.router_radio_is_on),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        TextButton(enabled = enabled, onClick = { onChange(RouterChange.radio(radio.name, radio.disabled)) }) {
+          Text(stringResource(if (radio.disabled) R.string.router_radio_on else R.string.router_radio_off))
+        }
+      }
+    }
+
+    c.firewall?.let { fw ->
+      Text(stringResource(R.string.router_fw_heading), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+      fw.zones.forEach { z ->
+        Text(
+            "${z.name}: in ${z.input.ifBlank { "—" }}, out ${z.output.ifBlank { "—" }}, forward ${z.forward.ifBlank { "—" }}" +
+                (if (z.masq) " · NAT" else "") +
+                (if (z.network.isNotEmpty()) " · ${z.network.joinToString(", ")}" else ""),
+            style = MaterialTheme.typography.bodySmall,
+        )
+      }
+      if (fw.forwards.isEmpty()) Text(stringResource(R.string.router_fw_no_forwards), style = MaterialTheme.typography.bodySmall)
+      fw.forwards.forEach { f ->
+        Text(
+            "${f.name.ifBlank { f.section }}: ${f.proto.ifBlank { "tcp udp" }} ${f.srcDport} → ${f.destIp}:${f.destPort.ifBlank { f.srcDport }}" +
+                (if (!f.enabled) " · " + stringResource(R.string.router_fw_disabled) else ""),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (f.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Text(stringResource(R.string.router_fw_read_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    c.errors.forEach { (section, err) ->
       Text(stringResource(R.string.router_section_error, section, err), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
     }
   }

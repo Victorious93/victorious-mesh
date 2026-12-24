@@ -25,11 +25,14 @@ var routerClients struct {
 }
 
 type routerResult struct {
-	OK     bool                   `json:"ok"`
-	Stage  string                 `json:"stage,omitempty"`
-	Error  string                 `json:"error,omitempty"`
-	Probe  *routerctl.ProbeResult `json:"probe,omitempty"`
-	Status *routerctl.Status      `json:"status,omitempty"`
+	OK       bool                   `json:"ok"`
+	Stage    string                 `json:"stage,omitempty"`
+	Error    string                 `json:"error,omitempty"`
+	Probe    *routerctl.ProbeResult `json:"probe,omitempty"`
+	Status   *routerctl.Status      `json:"status,omitempty"`
+	Controls *routerctl.Controls    `json:"controls,omitempty"`
+	Plan     *routerctl.Plan        `json:"plan,omitempty"`
+	Applied  *routerctl.ApplyResult `json:"applied,omitempty"`
 }
 
 func routerJSON(r routerResult) string {
@@ -118,6 +121,80 @@ func RouterStatus(targetJSON, password string) string {
 		return routerFail(err)
 	}
 	return routerJSON(routerResult{OK: true, Status: &st})
+}
+
+func routerSession(targetJSON string) (*routerctl.Client, error) {
+	p, err := parseRouterTarget(targetJSON, true)
+	if err != nil {
+		return nil, err
+	}
+	return routerClient(p)
+}
+
+func parseRouterChange(changeJSON string) (routerctl.Change, error) {
+	var ch routerctl.Change
+	if err := json.Unmarshal([]byte(changeJSON), &ch); err != nil {
+		return ch, &routerctl.Error{Stage: routerctl.StageCall, Message: "change is unreadable"}
+	}
+	return ch, nil
+}
+
+// RouterControls reads VPN interfaces, Wi-Fi radios (never their keys)
+// and the firewall (read-only).
+func RouterControls(targetJSON, password string) string {
+	c, err := routerSession(targetJSON)
+	if err != nil {
+		return routerFail(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	ctl, err := c.ReadControls(ctx, password)
+	if err != nil {
+		return routerFail(err)
+	}
+	return routerJSON(routerResult{OK: true, Controls: &ctl})
+}
+
+// RouterPlan checks a change and describes it. Nothing changes on the router.
+func RouterPlan(targetJSON, password, changeJSON string) string {
+	c, err := routerSession(targetJSON)
+	if err != nil {
+		return routerFail(err)
+	}
+	ch, err := parseRouterChange(changeJSON)
+	if err != nil {
+		return routerFail(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	plan, err := c.PlanChange(ctx, password, ch)
+	if err != nil {
+		return routerFail(err)
+	}
+	return routerJSON(routerResult{OK: true, Plan: &plan})
+}
+
+// RouterApply makes the change. The app calls it only after the owner
+// tapped Apply on the plan from RouterPlan; the change is checked again
+// against the router first.
+func RouterApply(targetJSON, password, changeJSON string) string {
+	c, err := routerSession(targetJSON)
+	if err != nil {
+		return routerFail(err)
+	}
+	ch, err := parseRouterChange(changeJSON)
+	if err != nil {
+		return routerFail(err)
+	}
+	// Longer than the longest rollback window, so Mesh keeps trying to
+	// confirm until shortly before the router would undo the change.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	res, err := c.Apply(ctx, password, ch)
+	if err != nil {
+		return routerFail(err)
+	}
+	return routerJSON(routerResult{OK: true, Applied: &res})
 }
 
 // RouterLogout ends the session for this router, if one is held.

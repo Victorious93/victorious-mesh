@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -91,6 +92,10 @@ type Client struct {
 	sid     string
 	expires time.Time
 	now     func() time.Time
+
+	// applying is set while Apply waits to confirm a change; Logout must not
+	// destroy that session, or the confirm could never arrive.
+	applying atomic.Bool
 }
 
 // NewClient builds a client. The target must already be parsed with a pin
@@ -332,6 +337,9 @@ func (c *Client) Call(ctx context.Context, password, object, method string, args
 
 // Logout ends the session on the router (best effort) and forgets it.
 func (c *Client) Logout(ctx context.Context) {
+	if c.applying.Load() {
+		return
+	}
 	c.mu.Lock()
 	sid := c.sid
 	c.sid = ""

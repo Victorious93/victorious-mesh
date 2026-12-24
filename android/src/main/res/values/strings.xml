@@ -676,9 +676,9 @@
 
     <!-- Router dashboard (OpenWrt, phase 1: read-only) -->
     <string name="router_title">Router dashboard</string>
-    <string name="router_settings_subtitle">See your OpenWrt routers\' status (read-only for now)</string>
+    <string name="router_settings_subtitle">Status, VPN and Wi-Fi switches for your OpenWrt routers</string>
     <string name="router_heading">OpenWrt routers</string>
-    <string name="router_body">Save an OpenWrt router and read its model, firmware, uptime, memory and interfaces. Mesh talks to the router\'s own ubus interface (the one LuCI uses). This version only reads; it never changes a router setting. The router is contacted only when you tap a button.</string>
+    <string name="router_body">Save an OpenWrt router and read its model, firmware, uptime, memory and interfaces. Mesh talks to the router\'s own ubus interface (the one LuCI uses). Changes are limited to VPN interfaces and Wi-Fi radios; each one is shown to you first and needs a tap on Apply. The router is contacted only when you tap a button.</string>
     <string name="router_empty">No saved routers yet.</string>
     <string name="router_add">Add a router</string>
     <string name="router_editing">Editing %1$s</string>
@@ -714,6 +714,23 @@
     <string name="router_iface_up">up</string>
     <string name="router_iface_down">down</string>
     <string name="router_section_error">Could not read %1$s: %2$s</string>
+    <string name="router_controls">Controls</string>
+    <string name="router_controls_hide">Hide controls</string>
+    <string name="router_vpn_heading">VPN interfaces</string>
+    <string name="router_vpn_none">No VPN interfaces (WireGuard, OpenVPN and similar) on this router.</string>
+    <string name="router_vpn_up">Bring up</string>
+    <string name="router_vpn_down">Bring down</string>
+    <string name="router_wifi_heading">Wi-Fi radios</string>
+    <string name="router_radio_is_on">on</string>
+    <string name="router_radio_is_off">off</string>
+    <string name="router_radio_on">Turn on</string>
+    <string name="router_radio_off">Turn off</string>
+    <string name="router_fw_heading">Firewall</string>
+    <string name="router_fw_no_forwards">No port forwards.</string>
+    <string name="router_fw_disabled">disabled</string>
+    <string name="router_fw_read_only">The firewall is shown read-only for now.</string>
+    <string name="router_plan_title">Change %1$s?</string>
+    <string name="router_apply">Apply</string>
     <string name="router_not_device_verified">[not device-verified] Not yet tried against a real OpenWrt router.</string>
     <string name="leakcheck_title">Leak checker</string>
     <string name="leakcheck_settings_subtitle">On-demand check. Does not run in the background</string>

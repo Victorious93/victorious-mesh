@@ -131,4 +131,37 @@ class RouterModelsTest {
 
     assertFalse(RouterResult.parse("not json").ok)
   }
+
+  @Test
+  fun changeJsonAndControlsParsing() {
+    val o = Json.parseToJsonElement(RouterChange.radio("radio1", on = false).toJson()).jsonObject
+    assertEquals("radio_off", o["kind"]!!.jsonPrimitive.content)
+    assertEquals("radio1", o["target"]!!.jsonPrimitive.content)
+    assertEquals("vpn_up", RouterChange.vpn("wg0", up = true).kind)
+
+    val r =
+        RouterResult.parse(
+            """{"ok":true,"controls":{"vpn":[{"name":"wg0","up":false,"proto":"wireguard"}],
+              |"radios":[{"name":"radio1","band":"5g","channel":"36","disabled":true,
+              |"networks":[{"section":"default_radio1","ssid":"Home5","network":"lan","encryption":"psk2","disabled":false}]}],
+              |"firewall":{"zones":[{"name":"wan","input":"REJECT","masq":true,"network":["wan","wan6"]}],
+              |"forwards":[{"section":"ssh","name":"SSH","src_dport":"2222","dest_ip":"192.168.1.10","dest_port":"22","enabled":false}]}}}"""
+                .trimMargin())
+    val c = r.controls!!
+    assertEquals("wg0", c.vpn.single().name)
+    assertTrue(c.radios.single().disabled)
+    assertEquals("Home5", c.radios.single().networks.single().ssid)
+    assertTrue(c.firewall!!.zones.single().masq)
+    assertFalse(c.firewall!!.forwards.single().enabled)
+    assertEquals("2222", c.firewall!!.forwards.single().srcDport)
+
+    val plan =
+        RouterResult.parse(
+            """{"ok":true,"plan":{"change":{"kind":"radio_off","target":"radio1"},"summary":"Turn off","persistent":true,"rollback_seconds":60,"warning":"w"}}""")
+    assertEquals(60, plan.plan!!.rollbackSeconds)
+    assertEquals("radio1", plan.plan!!.change.target)
+
+    val applied = RouterResult.parse("""{"ok":true,"applied":{"applied":true,"confirmed":false,"rolled_back":true,"message":"m"}}""")
+    assertTrue(applied.applied!!.rolledBack)
+  }
 }
