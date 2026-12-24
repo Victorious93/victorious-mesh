@@ -10,6 +10,7 @@ import com.tailscale.ipn.App
 import com.tailscale.ipn.killswitch.KillSwitchStore
 import com.tailscale.ipn.router.RouterChange
 import com.tailscale.ipn.router.RouterControls
+import com.tailscale.ipn.router.RouterLauncherTarget
 import com.tailscale.ipn.router.RouterPlan
 import com.tailscale.ipn.router.RouterPlanner
 import com.tailscale.ipn.router.RouterProbe
@@ -43,6 +44,16 @@ class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
   val controls: StateFlow<Map<String, RouterControls>> = MutableStateFlow(emptyMap())
   /** A checked change waiting for the owner's Apply tap. */
   val pendingPlan: StateFlow<Pair<String, RouterPlan>?> = MutableStateFlow(null)
+  /** The interface the launcher's Router VPN on/off shortcuts switch. */
+  val launcherTarget: StateFlow<RouterLauncherTarget?> = MutableStateFlow(store.launcherTarget())
+
+  fun useForLauncherSwitch(id: String, iface: String) {
+    val p = store.get(id) ?: return
+    if (store.setLauncherTarget(id, iface)) {
+      launcherTarget.set(store.launcherTarget())
+      message.set("Router VPN on/off shortcuts now switch $iface on ${p.name}. They always ask first.")
+    }
+  }
 
   private fun meshUp(): Boolean = App.get().getAppScopedViewModel().vpnActive.value
 
@@ -76,6 +87,7 @@ class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
     store.get(id)?.let { logoutLater(it) }
     store.delete(id)
     routers.set(store.list())
+    launcherTarget.set(store.launcherTarget())
     statuses.set(statuses.value - id)
     controls.set(controls.value - id)
     if (pendingProbe.value?.first == id) pendingProbe.set(null)

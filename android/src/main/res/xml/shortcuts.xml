@@ -26,4 +26,29 @@
             android:targetPackage="com.victorious.mesh"
             android:targetClass="com.tailscale.ipn.launch.MeshControlActivity" />
     </shortcut>
+    <!-- Router VPN on/off (router chosen in Router dashboard). Contract: ids
+         router_vpn_on / router_vpn_off, actions com.victorious.mesh.action.ROUTER_VPN_ON /
+         ROUTER_VPN_OFF, target RouterVpnActivity. Always Mesh's own confirm dialog. -->
+    <shortcut
+        android:shortcutId="router_vpn_on"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/routervpn_shortcut_on"
+        android:shortcutLongLabel="@string/routervpn_shortcut_on_long">
+        <intent
+            android:action="com.victorious.mesh.action.ROUTER_VPN_ON"
+            android:targetPackage="com.victorious.mesh"
+            android:targetClass="com.tailscale.ipn.launch.RouterVpnActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="router_vpn_off"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/routervpn_shortcut_off"
+        android:shortcutLongLabel="@string/routervpn_shortcut_off_long">
+        <intent
+            android:action="com.victorious.mesh.action.ROUTER_VPN_OFF"
+            android:targetPackage="com.victorious.mesh"
+            android:targetClass="com.tailscale.ipn.launch.RouterVpnActivity" />
+    </shortcut>
 </shortcuts>
