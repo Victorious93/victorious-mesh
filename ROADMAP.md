@@ -36,8 +36,9 @@ One pull request per item, in this order unless the owner reorders.
 | 6 | Phone mesh part 2: offline chat / files | queued | After item 5. |
 | 7 | Phone mesh part 3: hotspot sharing (Wi-Fi Direct group, reuse `meshproxy`) | queued | Off by default; disclose carrier/Android limits. |
 | R1 | Router dashboard phase 1: saved OpenWrt routers, pinned HTTPS / plain HTTP, read-only status over ubus | done | Design and decisions: `docs/design/router-dashboard.md`. Not tried against a real router. |
-| R2 | Router dashboard phase 2: Wi-Fi, VPN and firewall changes, each shown before a confirm tap and applied with rpcd's automatic rollback | next | Needs the owner's router details (OpenWrt version, VPN interface name) before testing on the live router. |
-| R3 | Public router VPN on/off entry points for VictorLaunch | queued | Same confirm dialog; contract proposed in the design doc. |
+| R2 | Router dashboard phase 2: VPN interface up/down, Wi-Fi radio on/off (automatic rollback), firewall read-only | done | Not tried on the owner's router. |
+| R2b | Firewall changes (port forward on/off) with the same plan, confirm and rollback flow | queued | After the owner has tried R2 on their router. |
+| R3 | Public router VPN on/off entry points for VictorLaunch | next | Same confirm dialog; contract proposed in the design doc. |
 | 8 | ESP32 relay nodes | hold | Design note says "Do not build this." Hardware not approved; protocol is a draft in victormodem. |
 
 ## Rules for every item

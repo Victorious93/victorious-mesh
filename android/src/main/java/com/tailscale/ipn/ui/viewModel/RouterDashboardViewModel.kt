@@ -8,6 +8,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tailscale.ipn.App
 import com.tailscale.ipn.killswitch.KillSwitchStore
+import com.tailscale.ipn.router.RouterChange
+import com.tailscale.ipn.router.RouterControls
+import com.tailscale.ipn.router.RouterPlan
 import com.tailscale.ipn.router.RouterPlanner
 import com.tailscale.ipn.router.RouterProbe
 import com.tailscale.ipn.router.RouterProfile
@@ -24,9 +27,9 @@ import kotlinx.coroutines.launch
 import libtailscale.Libtailscale
 
 /**
- * Router dashboard, phase 1: read-only. Nothing here changes a router's
- * settings. Nothing runs in the background: the router is contacted only
- * when the owner taps Check certificate or Refresh.
+ * Router dashboard. Nothing runs in the background: the router is contacted
+ * only when the owner taps a button. A change is first planned (nothing
+ * changes), shown to the owner, and applied only after they tap Apply.
  */
 class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
   private val store = RouterStore(EncryptedPrefsSecretStore(App.get().getEncryptedPrefs()))
@@ -37,6 +40,9 @@ class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
   val pendingProbe: StateFlow<Pair<String, RouterProbe>?> = MutableStateFlow(null)
   val statuses: StateFlow<Map<String, RouterStatus>> = MutableStateFlow(emptyMap())
   val busy: StateFlow<String?> = MutableStateFlow(null)
+  val controls: StateFlow<Map<String, RouterControls>> = MutableStateFlow(emptyMap())
+  /** A checked change waiting for the owner's Apply tap. */
+  val pendingPlan: StateFlow<Pair<String, RouterPlan>?> = MutableStateFlow(null)
 
   private fun meshUp(): Boolean = App.get().getAppScopedViewModel().vpnActive.value
 
@@ -71,7 +77,9 @@ class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
     store.delete(id)
     routers.set(store.list())
     statuses.set(statuses.value - id)
+    controls.set(controls.value - id)
     if (pendingProbe.value?.first == id) pendingProbe.set(null)
+    if (pendingPlan.value?.first == id) pendingPlan.set(null)
   }
 
   /** Reads the certificate only: no request, user name or password is sent. */
@@ -111,19 +119,7 @@ class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
 
   fun refresh(id: String) {
     val p = store.get(id) ?: return
-    if (p.isHttps && p.pinSha256.isEmpty()) {
-      message.set("Check and save ${p.name}'s certificate first.")
-      return
-    }
-    RouterPlanner.blockedNow(p, killSwitchBlocking())?.let {
-      message.set("Not refreshed: $it")
-      return
-    }
-    val password = store.password(id)
-    if (password == null) {
-      message.set("No saved password for ${p.name}. Edit it and type the password.")
-      return
-    }
+    val password = ready(p, "refreshed") ?: return
     busy.set(id)
     viewModelScope.launch(Dispatchers.IO) {
       val r = RouterResult.parse(Libtailscale.routerStatus(RouterPlanner.targetJson(p), password))
@@ -132,13 +128,88 @@ class RouterDashboardViewModel(app: Application) : AndroidViewModel(app) {
       if (r.ok && st != null) {
         statuses.set(statuses.value + (id to st))
         message.set(null)
-      } else {
-        message.set(
-            if (r.stage == "pin")
-                "${p.name}: ${r.error}. Nothing was sent. If you changed the router's certificate, tap Check certificate again."
-            else "${p.name}: ${r.error}")
+      } else message.set(failText(p, r))
+    }
+  }
+
+  /** Common checks before talking to the router; null when it may go ahead. */
+  private fun ready(p: RouterProfile, verb: String): String? {
+    if (p.isHttps && p.pinSha256.isEmpty()) {
+      message.set("Check and save ${p.name}'s certificate first.")
+      return null
+    }
+    RouterPlanner.blockedNow(p, killSwitchBlocking())?.let {
+      message.set("Not $verb: $it")
+      return null
+    }
+    val password = store.password(p.id)
+    if (password == null) message.set("No saved password for ${p.name}. Edit it and type the password.")
+    return password
+  }
+
+  private fun failText(p: RouterProfile, r: RouterResult): String =
+      if (r.stage == "pin")
+          "${p.name}: ${r.error}. Nothing was sent. If you changed the router's certificate, tap Check certificate again."
+      else "${p.name}: ${r.error}"
+
+  fun loadControls(id: String) {
+    val p = store.get(id) ?: return
+    val password = ready(p, "read") ?: return
+    busy.set(id)
+    viewModelScope.launch(Dispatchers.IO) {
+      val r = RouterResult.parse(Libtailscale.routerControls(RouterPlanner.targetJson(p), password))
+      busy.set(null)
+      val c = r.controls
+      if (r.ok && c != null) {
+        controls.set(controls.value + (id to c))
+        message.set(null)
+      } else message.set(failText(p, r))
+    }
+  }
+
+  fun hideControls(id: String) = controls.set(controls.value - id)
+
+  /** Checks the change against the router and shows it. Nothing changes yet. */
+  fun plan(id: String, change: RouterChange) {
+    val p = store.get(id) ?: return
+    val password = ready(p, "checked") ?: return
+    busy.set(id)
+    viewModelScope.launch(Dispatchers.IO) {
+      val r = RouterResult.parse(Libtailscale.routerPlan(RouterPlanner.targetJson(p), password, change.toJson()))
+      busy.set(null)
+      val plan = r.plan
+      if (r.ok && plan != null) {
+        pendingPlan.set(id to plan)
+        message.set(null)
+      } else message.set(failText(p, r))
+    }
+  }
+
+  fun dismissPlan() = pendingPlan.set(null)
+
+  /** Called only from the Apply button of the plan dialog. */
+  fun applyPendingPlan() {
+    val (id, plan) = pendingPlan.value ?: return
+    pendingPlan.set(null)
+    val p = store.get(id) ?: return
+    val password = ready(p, "applied") ?: return
+    busy.set(id)
+    if (plan.persistent) message.set("Applying. Mesh will keep trying to reach ${p.name} for up to ${plan.rollbackSeconds} seconds…")
+    viewModelScope.launch(Dispatchers.IO) {
+      val r = RouterResult.parse(Libtailscale.routerApply(RouterPlanner.targetJson(p), password, plan.change.toJson()))
+      busy.set(null)
+      val a = r.applied
+      message.set(if (r.ok && a != null) "${p.name}: ${a.message}" else failText(p, r))
+      if (r.ok) {
+        // Read the result back from the router.
+        launch { reloadQuietly(p, password) }
       }
     }
+  }
+
+  private fun reloadQuietly(p: RouterProfile, password: String) {
+    val r = RouterResult.parse(Libtailscale.routerControls(RouterPlanner.targetJson(p), password))
+    r.controls?.let { controls.set(controls.value + (p.id to it)) }
   }
 
   /** Ends the router session off the main thread (it is a network call). */

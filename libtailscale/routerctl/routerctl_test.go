@@ -25,6 +25,8 @@ type fakeUbus struct {
 	expireOne bool // deny the first authenticated call once (expired session)
 	denyIface bool // ACL refuses network.interface
 	lastBody  string
+	// extra handles calls the base fake does not know.
+	extra func(sid, obj, fn string, args map[string]any) (handled bool, status int, data any)
 }
 
 func newFake() *fakeUbus { return &fakeUbus{sessions: map[string]bool{}} }
@@ -85,6 +87,12 @@ func (f *fakeUbus) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		writeJSON(w, map[string]any{"jsonrpc": "2.0", "id": req.ID, "error": map[string]any{"code": -32002, "message": "Access denied"}})
 		return
+	}
+	if f.extra != nil {
+		if handled, st, data := f.extra(sid, obj, fn, args); handled {
+			result(st, data)
+			return
+		}
 	}
 	switch obj + "." + fn {
 	case "system.board":

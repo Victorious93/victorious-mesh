@@ -46,18 +46,26 @@ against the device; OpenWrt version unknown.**
 | D7 | Password in EncryptedSharedPreferences under its own key; sessions only in Go memory; logout when the screen closes or a router is edited or deleted | Repo invariant 3. Not in ConfigBackup (its payload is an explicit field list). |
 | D8 | No background polling; nothing runs until the owner taps | "Off by default" (invariant 4) and battery. |
 | D9 | Phase 1 is read-only | A change to the live router needs the confirm and rollback design below first. |
+| D10 | Only VPN-protocol interfaces can be switched, and only at runtime | Bringing LAN or WAN down could cut the owner off with no automatic undo; runtime up/down has none, so it is limited to interfaces whose loss does not lock anyone out, and a reboot restores the saved state. |
+| D11 | Saved changes always use apply with rollback, never a plain commit | If a change cuts the phone off, the router undoes it by itself. |
 
 ## Phases
 
 1. **R1, done:** saved routers, certificate check and pin, read-only status. PR "Router dashboard phase 1".
-2. **R2, next:** changes. Each change is built as a list of `uci set` lines, shown to the owner
+2. **R2, built (PR "Router dashboard phase 2"):** changes. Each change is built as a list of `uci set` lines, shown to the owner
    in plain words ("Turn off Wi-Fi radio1 (5 GHz)"), applied only after a tap with
    `uci apply rollback:true timeout:30`, then Mesh re-reads the router and sends
    `uci confirm`. If the phone loses the router, rpcd restores the old settings on its own.
    Planned controls, smallest first:
    - VPN interface up/down at runtime (`network.interface.<name> up/down`, not saved, reverts on reboot).
    - Wi-Fi radio on/off (`wireless.<radio>.disabled`).
-   - Firewall: show zones and port forwards read-only first; changes later.
+   - Firewall: zones and port forwards read-only (built); changes are R2b.
+   As built: Wi-Fi rollback window 60 s; Mesh polls `system board` with the
+   applying session every 2 s until 10 s before the window ends, then stops
+   without confirming. `uci set` failures and refused applies run `uci revert`.
+   Wi-Fi reads copy only whitelisted fields (ssid, mode, network, encryption,
+   disabled), never `key` or other secrets (tested). A session that is waiting
+   to confirm is never logged out.
    Before testing R2 on the owner's live router, ask for: OpenWrt version, VPN interface name
    (for example `wg0`), and whether a short Wi-Fi drop is acceptable.
 3. **R3, queued:** public entry points for VictorLaunch, mirroring the existing launcher shortcuts:
@@ -73,6 +81,8 @@ against the device; OpenWrt version unknown.**
 - ubus field names for `system board` / `system info` / `network.interface dump` are from
   general OpenWrt knowledge, not from the owner's router.
 - Default rpcd session and apply timeouts are not relied on: the client sends its own values.
+- `network.interface up/down` taking `{"interface": name}` is **[Likely]**, not checked on a router.
+- Whether the MX5500 reconnects Wi-Fi within the 50 s confirm window after `wifi reload` is unknown.
 
 ---
 _Victorious Framework · Victorious Mesh_
