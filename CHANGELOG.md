@@ -17,6 +17,15 @@
 - No new third-party dependencies (Go standard library `crypto/sha3`; `golang.org/x/net/dns/dnsmessage` was already in `x/net`).
 
 ### Added
+- Router dashboard, phase 2: **Controls** on each saved router show its VPN
+  interfaces, Wi-Fi radios and firewall (zones and port forwards,
+  read-only). VPN interfaces (VPN protocols only) can be brought up or down
+  at runtime; Wi-Fi radios can be turned on or off. Every change is planned
+  against the router, shown in plain words, and applied only after a tap.
+  Radio changes use rpcd's apply with automatic rollback (60 s); Mesh
+  confirms only after it reads the router again, otherwise the router
+  restores the old settings by itself. Wi-Fi keys are never read. No new
+  permissions. **[not device-verified]**
 - Router dashboard, phase 1 (read-only): Settings → Router dashboard saves
   OpenWrt routers and reads model, firmware, uptime, load, memory and
   interfaces over the router's ubus JSON-RPC interface (uhttpd + rpcd, as

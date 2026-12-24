@@ -202,12 +202,100 @@ data class RouterStatus(
 )
 
 @Serializable
+data class RouterWifiNetwork(
+    val section: String = "",
+    val ssid: String = "",
+    val mode: String = "",
+    val network: String = "",
+    val encryption: String = "",
+    val disabled: Boolean = false,
+)
+
+@Serializable
+data class RouterRadio(
+    val name: String = "",
+    val band: String = "",
+    val channel: String = "",
+    val htmode: String = "",
+    val disabled: Boolean = false,
+    val networks: List<RouterWifiNetwork> = emptyList(),
+)
+
+@Serializable
+data class RouterZone(
+    val name: String = "",
+    val input: String = "",
+    val output: String = "",
+    val forward: String = "",
+    val masq: Boolean = false,
+    val network: List<String> = emptyList(),
+)
+
+@Serializable
+data class RouterPortForward(
+    val section: String = "",
+    val name: String = "",
+    val proto: String = "",
+    @SerialName("src_dport") val srcDport: String = "",
+    @SerialName("dest_ip") val destIp: String = "",
+    @SerialName("dest_port") val destPort: String = "",
+    val enabled: Boolean = true,
+)
+
+@Serializable
+data class RouterFirewall(
+    val zones: List<RouterZone> = emptyList(),
+    val forwards: List<RouterPortForward> = emptyList(),
+)
+
+@Serializable
+data class RouterControls(
+    val vpn: List<RouterInterface> = emptyList(),
+    val radios: List<RouterRadio> = emptyList(),
+    val firewall: RouterFirewall? = null,
+    val errors: Map<String, String> = emptyMap(),
+)
+
+/** One change the owner can ask for. Kinds match the Go core. */
+@Serializable
+data class RouterChange(val kind: String, val target: String) {
+  fun toJson(): String = Json.encodeToString(RouterChange.serializer(), this)
+
+  companion object {
+    fun vpn(name: String, up: Boolean) = RouterChange(if (up) "vpn_up" else "vpn_down", name)
+
+    fun radio(name: String, on: Boolean) = RouterChange(if (on) "radio_on" else "radio_off", name)
+  }
+}
+
+@Serializable
+data class RouterPlan(
+    val change: RouterChange = RouterChange("", ""),
+    val summary: String = "",
+    val persistent: Boolean = false,
+    @SerialName("rollback_seconds") val rollbackSeconds: Int = 0,
+    val warning: String = "",
+)
+
+@Serializable
+data class RouterApplyResult(
+    val applied: Boolean = false,
+    val confirmed: Boolean = false,
+    @SerialName("rolled_back") val rolledBack: Boolean = false,
+    val message: String = "",
+    @SerialName("rollback_seconds") val rollbackSeconds: Int = 0,
+)
+
+@Serializable
 data class RouterResult(
     val ok: Boolean = false,
     val stage: String = "",
     val error: String = "",
     val probe: RouterProbe? = null,
     val status: RouterStatus? = null,
+    val controls: RouterControls? = null,
+    val plan: RouterPlan? = null,
+    val applied: RouterApplyResult? = null,
 ) {
   companion object {
     private val json = Json { ignoreUnknownKeys = true }

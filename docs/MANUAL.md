@@ -286,9 +286,9 @@ Save a computer's network card address (MAC, like `AA:BB:CC:DD:EE:FF`) and tap *
 
 ### Router dashboard (OpenWrt)
 
-**Settings → Router dashboard.** **[not device-verified]** Read-only in this version.
+**Settings → Router dashboard.** **[not device-verified]**
 
-Save an OpenWrt router and tap **Refresh status** to see its model, host name, firmware, uptime, load, memory and every network interface (up or down, protocol, device and addresses). Mesh talks to the router's **ubus** interface over HTTP(S), the same interface LuCI uses. **This version never changes a router setting.** Nothing runs in the background: the router is contacted only when you tap **Check certificate** or **Refresh status**.
+Save an OpenWrt router and tap **Refresh status** to see its model, host name, firmware, uptime, load, memory and every network interface (up or down, protocol, device and addresses). Mesh talks to the router's **ubus** interface over HTTP(S), the same interface LuCI uses. Nothing runs in the background: the router is contacted only when you tap a button.
 
 **What the router needs.** **[Likely]** Any OpenWrt install with LuCI already has it: `uhttpd`, `uhttpd-mod-ubus` and `rpcd`, with ubus served at `/ubus`, and an rpcd login for the user (LuCI adds one for `root`). Without LuCI, install those packages and add a `login` section to `/etc/config/rpcd`. For HTTPS, install `luci-ssl` (or another TLS setup for uhttpd).
 
@@ -301,7 +301,14 @@ Save an OpenWrt router and tap **Refresh status** to see its model, host name, f
 
 **Plain HTTP.** Allowed, because many routers have no HTTPS, but the password then crosses your network as readable text. The screen says so next to the address. Mesh never falls back from HTTPS to HTTP by itself.
 
-**Limits.** **[Certain]** Read-only: Wi-Fi, VPN and firewall controls come in a later version, and each change will be shown to you and need a tap to apply. **[Likely]** With an exit node on, a router on **This Wi-Fi** is still reached directly (that route skips the VPN); a router **Over the mesh** needs the mesh connected. **[Certain]** A login whose rpcd ACL does not allow a section shows "Could not read …" for that section only. There is **no fleet operation** for the dashboard yet.
+**Controls.** Tap **Controls** on a router to see its VPN interfaces, Wi-Fi radios and firewall. Every change is checked against the router first and shown to you in plain words; nothing changes until you tap **Apply**.
+
+- **VPN interfaces** (protocol WireGuard, OpenVPN, OpenConnect, vpnc, strongSwan, PPTP, L2TP, SSTP, ZeroTier or Tailscale): **Bring up** / **Bring down**. This is a runtime switch only and is not saved, so the router's saved setting comes back after a reboot. Other interfaces (LAN, WAN, …) cannot be switched here.
+- **Wi-Fi radios:** **Turn on** / **Turn off** saves the radio's `disabled` setting. All Wi-Fi on the router restarts for a few seconds. The router applies it with **automatic undo**: Mesh then tries to read the router again for up to about 50 seconds and confirms only when it can. If it cannot (for example the phone was connected through that radio), the router restores the old settings by itself after 60 seconds. Make radio changes from the other band or over the mesh.
+- **Firewall:** zones and port forwards are shown **read-only** for now.
+- Wi-Fi passwords are never read from the router.
+
+**Limits.** **[Certain]** Firewall changes are not available yet. **[Likely]** With an exit node on, a router on **This Wi-Fi** is still reached directly (that route skips the VPN); a router **Over the mesh** needs the mesh connected. **[Certain]** A login whose rpcd ACL does not allow a section shows "Could not read …" for that section only. There is **no fleet operation** for the dashboard yet.
 
 ### Kill switch
 
