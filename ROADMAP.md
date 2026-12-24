@@ -38,7 +38,7 @@ One pull request per item, in this order unless the owner reorders.
 | R1 | Router dashboard phase 1: saved OpenWrt routers, pinned HTTPS / plain HTTP, read-only status over ubus | done | Design and decisions: `docs/design/router-dashboard.md`. Not tried against a real router. |
 | R2 | Router dashboard phase 2: VPN interface up/down, Wi-Fi radio on/off (automatic rollback), firewall read-only | done | Not tried on the owner's router. |
 | R2b | Firewall changes (port forward on/off) with the same plan, confirm and rollback flow | queued | After the owner has tried R2 on their router. |
-| R3 | Public router VPN on/off entry points for VictorLaunch | next | Same confirm dialog; contract proposed in the design doc. |
+| R3 | Public router VPN on/off entry points for VictorLaunch | done | Contract in MANUAL → Launcher shortcuts. VictorLaunch must add Mesh as a router-VPN provider on its side. |
 | 8 | ESP32 relay nodes | hold | Design note says "Do not build this." Hardware not approved; protocol is a draft in victormodem. |
 
 ## Rules for every item

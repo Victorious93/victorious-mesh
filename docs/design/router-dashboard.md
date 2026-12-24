@@ -68,12 +68,19 @@ against the device; OpenWrt version unknown.**
    to confirm is never logged out.
    Before testing R2 on the owner's live router, ask for: OpenWrt version, VPN interface name
    (for example `wg0`), and whether a short Wi-Fi drop is acceptable.
-3. **R3, queued:** public entry points for VictorLaunch, mirroring the existing launcher shortcuts:
+3. **R3, built (PR "Router VPN on/off for launchers"):** public entry points for VictorLaunch, mirroring the existing launcher shortcuts:
    - Static shortcuts `router_vpn_on` / `router_vpn_off`, and actions
      `com.victorious.mesh.action.ROUTER_VPN_ON` / `ROUTER_VPN_OFF` on an exported confirm activity.
    - Always Mesh's own confirm dialog (which router, which interface), never a silent toggle.
    - VictorLaunch keeps discovering whichever app publishes the contract (VictorMango or Mesh).
      The VictorLaunch side is not changed from this repo.
+   - As built: the owner picks one router + VPN interface in Controls ("Use for router VPN
+     switch"); stored as `router.launcher.target` in encrypted prefs and cleared when that router
+     is deleted. Activity `com.tailscale.ipn.launch.RouterVpnActivity`, theme `Theme.MeshControl`.
+   - What VictorLaunch needs (reported to its build, not done here): treat `com.victorious.mesh`
+     as a second router-VPN provider in `FleetVpnToggles`, resolving shortcuts `router_vpn_on` /
+     `router_vpn_off` first, else the two actions on `RouterVpnActivity`. Today VictorLaunch only
+     looks at `com.victorious.mango` for the router VPN.
 
 ## Not verified
 

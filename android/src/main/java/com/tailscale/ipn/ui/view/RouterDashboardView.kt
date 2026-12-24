@@ -57,6 +57,7 @@ fun RouterDashboardView(onBack: BackNavigation, model: RouterDashboardViewModel 
   val pending by model.pendingProbe.collectAsState()
   val controls by model.controls.collectAsState()
   val pendingPlan by model.pendingPlan.collectAsState()
+  val launcherTarget by model.launcherTarget.collectAsState()
 
   var editingId by remember { mutableStateOf("") }
   var name by remember { mutableStateOf("") }
@@ -145,7 +146,16 @@ fun RouterDashboardView(onBack: BackNavigation, model: RouterDashboardViewModel 
               color = if (!r.isHttps || r.pinSha256.isEmpty()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
           )
           statuses[r.id]?.let { StatusBlock(it) }
-          controls[r.id]?.let { c -> ControlsBlock(c, enabled = busy == null) { change -> model.plan(r.id, change) } }
+          controls[r.id]?.let { c ->
+            ControlsBlock(
+                c,
+                enabled = busy == null,
+                switchIface = launcherTarget?.takeIf { it.routerId == r.id }?.iface,
+                onUseForSwitch = { iface -> model.useForLauncherSwitch(r.id, iface) },
+            ) { change ->
+              model.plan(r.id, change)
+            }
+          }
           if (busy == r.id) Text(stringResource(R.string.router_working), style = MaterialTheme.typography.bodySmall)
           FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(enabled = busy == null, onClick = { model.refresh(r.id) }) { Text(stringResource(R.string.router_refresh)) }
@@ -276,19 +286,29 @@ private fun StatusBlock(st: RouterStatus) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ControlsBlock(c: RouterControls, enabled: Boolean, onChange: (RouterChange) -> Unit) {
+private fun ControlsBlock(
+    c: RouterControls,
+    enabled: Boolean,
+    switchIface: String?,
+    onUseForSwitch: (String) -> Unit,
+    onChange: (RouterChange) -> Unit,
+) {
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(stringResource(R.string.router_vpn_heading), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
     if (c.vpn.isEmpty() && c.errors["vpn"] == null) Text(stringResource(R.string.router_vpn_none), style = MaterialTheme.typography.bodySmall)
     c.vpn.forEach { i ->
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "${i.name} · ${i.proto} · " + stringResource(if (i.up) R.string.router_iface_up else R.string.router_iface_down),
+            "${i.name} · ${i.proto} · " + stringResource(if (i.up) R.string.router_iface_up else R.string.router_iface_down) +
+                (if (switchIface == i.name) " · " + stringResource(R.string.router_vpn_is_switch) else ""),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 12.dp),
         )
         TextButton(enabled = enabled, onClick = { onChange(RouterChange.vpn(i.name, !i.up)) }) {
           Text(stringResource(if (i.up) R.string.router_vpn_down else R.string.router_vpn_up))
+        }
+        if (switchIface != i.name) {
+          TextButton(onClick = { onUseForSwitch(i.name) }) { Text(stringResource(R.string.router_vpn_use_for_switch)) }
         }
       }
     }
