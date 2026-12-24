@@ -18,6 +18,7 @@ libtailscale/            Go core, exported to Android through gomobile (one AAR)
   wgquick/               wg-quick .conf parser for WireGuard mode
   meshshare/             read-only, password-protected mesh file share
   leakcheck/             leak checker (settings / observed / verified evidence)
+  routerctl/             OpenWrt ubus JSON-RPC client for the router dashboard (pinned TLS, read-only)
   netx/, ifaceparse/, ranges_calc/   helpers
 android/                 Kotlin + Compose app (namespace and applicationId com.victorious.mesh)
   src/main/java/com/tailscale/ipn/
@@ -25,7 +26,7 @@ android/                 Kotlin + Compose app (namespace and applicationId com.v
     fleet/               FleetBridgeService (Messenger), FleetProtocol, NodeStatus,
                          ConfigBackup, fleet theme receiver/client
     wireguard/ proxy/ routing/ dns/ killswitch/ autoconnect/ battery/ connlog/
-    share/ wol/ launch/ tiles/ mdm/        feature packages
+    share/ wol/ router/ launch/ tiles/ mdm/   feature packages
   src/test/kotlin/       JVM unit tests (fleet, proxy, wireguard, tiles, ui util/notifier)
   keystore/              public debug keystore (release keys are CI secrets only)
 integration/androidvmtest/   Android VM integration harness (Docker; not in CI)

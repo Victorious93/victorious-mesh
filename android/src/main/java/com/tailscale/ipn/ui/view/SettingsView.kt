@@ -154,6 +154,13 @@ fun SettingsView(
 
       Lists.ItemDivider()
       Setting.Text(
+          R.string.router_title,
+          subtitle = stringResource(R.string.router_settings_subtitle),
+          onClick = { settingsNav.onNavigateToRoute("routerDashboard") },
+      )
+
+      Lists.ItemDivider()
+      Setting.Text(
           R.string.killswitch_title,
           subtitle = stringResource(R.string.killswitch_settings_subtitle),
           onClick = settingsNav.onNavigateToKillSwitch,
