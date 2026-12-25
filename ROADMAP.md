@@ -47,5 +47,14 @@ One pull request per item, in this order unless the owner reorders.
 - Off by default; MANUAL, Help and CHANGELOG updated in the same PR.
 - PR states what was not run (device, Headscale, release build).
 
+## Victorious Continuity
+
+Planned under the [shared fleet roadmap](https://github.com/Victorious93/fleet-manifest/blob/main/ROADMAP.md#victorious-continuity). Phase numbers follow the fleet plan.
+
+- [ ] **Phase 1.** Support direct phone-to-phone connections alongside PC sessions. Report reachability separately from trust and app grants. Keep local transfers possible without a PC, mandatory cloud service or wireless debugging.
+- [ ] **Phase 6.** Show the route and distinguish discovery failure, unreachable peer, expired trust and denied app access. Allow manual address entry without skipping identity checks. Redact diagnostics and leave firewall changes to the owner.
+
+Test with the PC off, then switch networks and revoke one of two peers. Verify no silent session renewal or permission expansion.
+
 ---
 _Victorious Framework · Victorious Mesh_
