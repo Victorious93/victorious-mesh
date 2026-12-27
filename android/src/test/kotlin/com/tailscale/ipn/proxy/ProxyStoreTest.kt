@@ -37,14 +37,14 @@ class ProxyStoreTest {
   fun meshRoundTripUsesSameBackingStore() {
     val backing = MapStore()
     val s = ProxyStore(backing)
-    s.saveMesh(MeshProxyConfig(enabled = true, port = 2080, username = "don", password = "s3cret"))
+    s.saveMesh(MeshProxyConfig(enabled = true, port = 2080, username = "alex", password = "s3cret"))
     val again = ProxyStore(backing).mesh()
     assertTrue(again.enabled)
     assertEquals(2080, again.port)
-    assertEquals("don", again.username)
+    assertEquals("alex", again.username)
     assertEquals("s3cret", again.password)
     assertFalse("s3cret" in again.toString())
-    assertFalse(again.toString().contains("don") && again.toString().contains("s3cret"))
+    assertFalse(again.toString().contains("alex") && again.toString().contains("s3cret"))
   }
 
   @Test

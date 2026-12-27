@@ -41,7 +41,7 @@ func TestDialHTTPConnectAppliesCredentials(t *testing.T) {
 	}()
 
 	host, port, _ := net.SplitHostPort(ln.Addr().String())
-	d := Dialer{Cfg: Config{Kind: KindHTTP, Host: host, Port: mustPort(port), Username: "don", Password: "s3cret"}}
+	d := Dialer{Cfg: Config{Kind: KindHTTP, Host: host, Port: mustPort(port), Username: "alex", Password: "s3cret"}}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	c, err := d.DialTCP(ctx, "example.com:443")
@@ -58,7 +58,7 @@ func TestDialHTTPConnectAppliesCredentials(t *testing.T) {
 	}
 	select {
 	case a := <-gotAuth:
-		want := "Basic " + base64.StdEncoding.EncodeToString([]byte("don:s3cret"))
+		want := "Basic " + base64.StdEncoding.EncodeToString([]byte("alex:s3cret"))
 		if a != want {
 			t.Fatalf("auth %q", a)
 		}
