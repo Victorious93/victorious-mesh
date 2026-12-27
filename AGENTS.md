@@ -15,7 +15,11 @@ Shared fleet standard: [victorious-fleet CLAUDE.md](https://github.com/Victoriou
 
 Concrete work an agent can pick up. Re-check the default branch, open pull requests, and these sources before starting, because another agent may already be on the item.
 
-- No open issue is filed. Read `ROADMAP.md`, `README.md` and the open pull requests, then pick the next unfinished item recorded there and name it in your pull request.
+- P0: Device verification against a real Headscale server: login, connect, exit node, WireGuard import, kill switch, forced proxy fail-closed, fleet bridge pairing from droidcommand-AI (from `ROADMAP.md`)
+- P1: Fresh debug pre-release built from current `main` (from `ROADMAP.md`)
+- 1: Wire `integration/androidvmtest` into CI (or document why it stays manual) (from `ROADMAP.md`)
+- 2: VictorLinux item 1: copy a peer's mesh address as a VictorLinux base URL (from `ROADMAP.md`)
+- 3: VictorLinux item 2: optional `/victor/health` reachability check, off by default (from `ROADMAP.md`)
 
 ## Fleet rules for coding agents
 
